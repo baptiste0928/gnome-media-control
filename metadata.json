@@ -1,0 +1,7 @@
+{
+  "name": "Media Control",
+  "description": "Display the currently playing media in the top bar",
+  "uuid": "media-control@baptiste.lol",
+  "url": "https://github.com/baptiste0928/gnome-media-control",
+  "shell-version": ["50"]
+}
