@@ -1,7 +1,7 @@
 {
   "name": "gnome-media-control",
   "version": "1.0.0",
-  "description": "GNOME extension to control MPRIS music players from the top-bar",
+  "description": "Display the currently playing media in the top bar",
   "license": "ISC",
   "author": "Baptiste Girardeau <contact@bgirardeau.me>",
   "type": "module",
