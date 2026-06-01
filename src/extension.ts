@@ -1,8 +1,8 @@
 import { Extension } from "resource:///org/gnome/shell/extensions/extension.js";
 import * as Main from "resource:///org/gnome/shell/ui/main.js";
 
+import { Indicator } from "./indicator.js";
 import { PlayerManager } from "./player.js";
-import { Indicator } from "./ui/indicator.js";
 
 export default class MediaControlExtension extends Extension {
   private manager: PlayerManager | null = null;
@@ -12,6 +12,8 @@ export default class MediaControlExtension extends Extension {
     this.manager = new PlayerManager();
     this.indicator = new Indicator();
     this.indicator.bind(this.manager);
+
+    // Append to the left box, after the workspace switcher
     Main.panel.addToStatusArea(this.uuid, this.indicator, -1, "left");
   }
 

@@ -4,14 +4,32 @@ import { MprisSource } from "resource:///org/gnome/shell/ui/mpris.js";
 /** A single MPRIS player, as exposed by the shell's {@link MprisSource}. */
 export type MprisPlayer = MprisSource["players"][number];
 
+/**
+ * Whether a player is worth showing. We drop sessions reporting either no
+ * playable state or no metadata, as some apps (such as Chromium-based browsers)
+ * keep "phantom" sessions around when nothing is playing.
+ */
+function isPlayable(player: MprisPlayer): boolean {
+  // We need to read shell internals to get the real metadata object, as empty
+  // titles/artists are masked with a localized "Unknown" string.
+  const internals = player as unknown as {
+    canPlay?: boolean;
+    _playerProxy?: { Metadata?: object };
+  };
+  if (!internals.canPlay) return false;
+
+  const metadata = internals._playerProxy?.Metadata;
+  return !!metadata && ("xesam:title" in metadata || "xesam:artist" in metadata);
+}
+
 type PlayerManagerSignals = {
   /** Emitted whenever the active player, or its state, changes. */
   changed: [];
 };
 
 /**
- * Wraps the shell's {@link MprisSource} to expose a single active player and a
- * "changed" signal. Owns player selection so views stay UI-only.
+ * Wraps the shell's {@link MprisSource} to expose a single player selected for
+ * display.
  */
 export class PlayerManager extends EventEmitter<PlayerManagerSignals> {
   private _source: MprisSource;
@@ -53,18 +71,30 @@ export class PlayerManager extends EventEmitter<PlayerManagerSignals> {
     this.emit("changed");
   }
 
-  /**
-   * Pick the player to display: keep the current one while it stays valid,
-   * otherwise prefer a playing one, falling back to any available player.
-   */
+  /** Pick which player to display, preferring latest one to avoid flickers */
   private _select(): MprisPlayer | null {
-    const players = this._source.players;
-    if (players.length === 0) return null;
+    const players = this._source.players.filter(isPlayable);
+    if (players.length === 0) {
+      return null;
+    }
 
     const playing = players.filter((player) => player.status === "Playing");
-    if (this._player && playing.includes(this._player)) return this._player;
-    if (playing.length > 0) return playing[0]!;
-    if (this._player && players.includes(this._player)) return this._player;
+
+    // Keep displaying current player if it stills playing
+    if (this._player && playing.includes(this._player)) {
+      return this._player;
+    }
+
+    // If current player is paused but another is playing, switch to it
+    if (playing.length > 0) {
+      return playing[0]!;
+    }
+
+    // All players are paused, display the latest playing if it stills exists
+    if (this._player && players.includes(this._player)) {
+      return this._player;
+    }
+
     return players[0]!;
   }
 }
