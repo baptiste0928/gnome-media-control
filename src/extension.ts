@@ -1,8 +1,24 @@
-import Gio from "gi://Gio";
-import GLib from "gi://GLib";
-import Meta from "gi://Meta";
-import Shell from "gi://Shell";
 import { Extension } from "resource:///org/gnome/shell/extensions/extension.js";
 import * as Main from "resource:///org/gnome/shell/ui/main.js";
 
-export default class MyExtension extends Extension {}
+import { PlayerManager } from "./player.js";
+import { Indicator } from "./ui/indicator.js";
+
+export default class MediaControlExtension extends Extension {
+  private manager: PlayerManager | null = null;
+  private indicator: InstanceType<typeof Indicator> | null = null;
+
+  override enable() {
+    this.manager = new PlayerManager();
+    this.indicator = new Indicator();
+    this.indicator.bind(this.manager);
+    Main.panel.addToStatusArea(this.uuid, this.indicator, -1, "left");
+  }
+
+  override disable() {
+    this.indicator?.destroy();
+    this.indicator = null;
+    this.manager?.destroy();
+    this.manager = null;
+  }
+}
