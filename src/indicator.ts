@@ -133,7 +133,7 @@ export const Indicator = GObject.registerClass(
             `width: ${size}px; height: ${size}px;` +
             `border-radius: ${ART_RADIUS}px;` +
             `background-image: url("${url}");` +
-            `background-size: cover; background-position: center;`,
+            `background-size: cover;`,
         );
       } else {
         this._art.set_style(`margin-right: ${ART_GAP}px;`);
