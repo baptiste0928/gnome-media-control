@@ -7,6 +7,7 @@ displays the currently playing media in the top bar.
 
 This extension is opinionated and focuses on a minimal set of features. It
 can:
+
 - Display the currently playing media (cover, title and artist) on the left of
   the shell's top bar
 - Support any player using [MPRIS](https://wiki.archlinux.org/title/MPRIS)

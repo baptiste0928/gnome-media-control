@@ -1,10 +1,12 @@
 import Clutter from "gi://Clutter";
+import Gio from "gi://Gio";
 import GObject from "gi://GObject";
 import Pango from "gi://Pango";
 import St from "gi://St";
 import * as Main from "resource:///org/gnome/shell/ui/main.js";
 import * as PanelMenu from "resource:///org/gnome/shell/ui/panelMenu.js";
 
+import { ArtCache } from "./cache.js";
 import type { MprisPlayer, PlayerManager } from "./player.js";
 
 const ART_SIZE_RATIO = 0.55; // album art height, as a fraction of the panel height
@@ -28,12 +30,17 @@ export const Indicator = GObject.registerClass(
     declare private _title: St.Label;
     declare private _artist: St.Label;
     declare private _artKey: string | null;
+    declare private _artCache: ArtCache;
+    declare private _artCancellable: Gio.Cancellable | null;
 
     override _init() {
       super._init(0.0, "Media Control", true);
 
       this._manager = null;
       this._artKey = null;
+      this._artCache = new ArtCache();
+      this._artCancellable = null;
+      this.connect("destroy", () => this._artCancellable?.cancel());
 
       const box = new St.BoxLayout({ style_class: "panel-status-menu-box" });
       this.add_child(box);
@@ -124,23 +131,44 @@ export const Indicator = GObject.registerClass(
       if (key === this._artKey) return;
       this._artKey = key;
 
+      this._artCancellable?.cancel();
+      this._artCancellable = null;
+
       const size = Math.floor(Main.panel.height * ART_SIZE_RATIO);
 
-      if (url) {
-        this._art.set_child(null);
-        this._art.set_style(
-          `margin-right: ${ART_GAP}px;` +
-            `width: ${size}px; height: ${size}px;` +
-            `border-radius: ${ART_RADIUS}px;` +
-            `background-image: url("${url}");` +
-            `background-size: cover;`,
-        );
-      } else {
-        this._art.set_style(`margin-right: ${ART_GAP}px;`);
-        this._art.set_child(
-          new St.Icon({ icon_name: "audio-x-generic-symbolic", icon_size: size }),
-        );
+      if (!url) {
+        this._setFallbackArt(size);
+        return;
       }
+
+      const cancellable = new Gio.Cancellable();
+      this._artCancellable = cancellable;
+      this._artCache
+        .resolve(url, cancellable)
+        .then((uri) => {
+          if (!cancellable.is_cancelled()) this._setArt(uri, size);
+        })
+        .catch(() => {
+          if (!cancellable.is_cancelled()) this._setFallbackArt(size);
+        });
+    }
+
+    /** Show a local file URI as the cover. */
+    private _setArt(uri: string, size: number) {
+      this._art.set_child(null);
+      this._art.set_style(
+        `margin-right: ${ART_GAP}px;` +
+          `width: ${size}px; height: ${size}px;` +
+          `border-radius: ${ART_RADIUS}px;` +
+          `background-image: url("${uri}");` +
+          `background-size: cover;`,
+      );
+    }
+
+    /** Show the generic icon instead of a cover. */
+    private _setFallbackArt(size: number) {
+      this._art.set_style(`margin-right: ${ART_GAP}px;`);
+      this._art.set_child(new St.Icon({ icon_name: "audio-x-generic-symbolic", icon_size: size }));
     }
   },
 );
