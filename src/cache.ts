@@ -18,7 +18,9 @@ export class ArtCache {
   private dir: Gio.File;
 
   constructor() {
-    this.dir = Gio.File.new_for_path(GLib.Dir.make_tmp("media-control-XXXXXX"));
+    let cachePath = `${GLib.get_user_cache_dir()}/gnome-media-control`;
+    GLib.mkdir(cachePath, 0o0700);
+    this.dir = Gio.File.new_for_path(cachePath);
   }
 
   /** Local file URI for `url`, downloading it first when remote. */
